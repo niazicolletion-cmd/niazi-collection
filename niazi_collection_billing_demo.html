@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niazi Collection — Billing</title>
+<style>
+:root{--navy:#10264d;--blue:#1769c2;--pale:#eef4fc;--line:#d9e2ef;--ink:#17243a}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:15px Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:23px;font-weight:800;letter-spacing:.2px}.sub{font-size:12px;color:#cbd9ee;margin-top:4px}
+.status{background:#1d784d;padding:7px 11px;border-radius:20px;font-size:12px}
+main{max-width:1100px;margin:22px auto;padding:0 14px;display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 18px #17365d0c}
+h2{font-size:18px;margin:0 0 14px;color:var(--navy)}label{display:block;font-size:12px;font-weight:700;margin:10px 0 5px;color:#4a5b73}
+input,select{width:100%;padding:11px;border:1px solid #cbd6e5;border-radius:8px;font-size:15px;background:#fff;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:8px;padding:11px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8eff9;color:var(--navy)}button.danger{background:#a93636}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:#5b6d83}
+.num{text-align:right}.totals{margin:14px 0 0 auto;max-width:270px}.totalrow{display:flex;justify-content:space-between;padding:6px 0}.grand{font-size:21px;font-weight:800;color:var(--navy);border-top:1px solid var(--line);padding-top:10px}
+.note{font-size:12px;line-height:1.5;color:#60718a;background:var(--pale);padding:11px;border-radius:8px;margin-top:14px}
+#msg{font-size:12px;color:#1d784d;margin-top:8px;min-height:15px}
+@media(max-width:760px){main{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}}
+@media print{
+ body{background:#fff}header,.no-print,.panel:first-child{display:none!important}
+ main{display:block;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}
+ #receipt{display:block!important;width:100%;max-width:72mm;margin:0 auto;color:#000;font:12px Arial}
+ #receipt h2{color:#000;text-align:center;font-size:19px;margin:0 0 4px}
+ #receipt .center{text-align:center}#receipt table{font-size:11px}#receipt th,#receipt td{padding:5px 2px}
+ #receipt .totals{max-width:none}#receipt .grand{color:#000;font-size:16px}
+}
+#receipt{display:none}
+</style>
+</head>
+<body>
+<header><div><div class="brand">NIAZI COLLECTION</div><div class="sub">Billing &amp; Inventory — English Edition</div></div><div class="status">● Offline-ready demo</div></header>
+<main>
+<section class="panel no-print">
+<h2>Create New Bill</h2>
+<div class="row">
+<div><label>Bill Number</label><input id="billNo" readonly></div>
+<div><label>Date</label><input id="billDate" type="date"></div>
+</div>
+<label>Customer Name</label><input id="customer" placeholder="Walk-in Customer">
+<label>Department / Category</label><select id="category"><option>Ladies</option><option>Gents</option><option>Baby</option></select>
+<label>Manual Product Code</label><input id="code" placeholder="Enter your product code">
+<div class="row">
+<div><label>Product Name</label><input id="product" placeholder="e.g. Men's Shirt"></div>
+<div><label>Quantity</label><input id="qty" type="number" min="1" value="1"></div>
+</div>
+<div class="row">
+<div><label>Unit Price (PKR)</label><input id="price" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div><label>Discount (PKR)</label><input id="discount" type="number" min="0" step="0.01" value="0"></div>
+</div>
+<div class="actions"><button onclick="addItem()">Add Item</button><button class="secondary" onclick="clearForm()">Clear Fields</button></div>
+<table><thead><tr><th>Code / Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th><th></th></tr></thead><tbody id="items"></tbody></table>
+<div class="totals"><div class="totalrow"><span>Subtotal</span><b id="subtotal">Rs. 0.00</b></div><div class="totalrow"><span>Discount</span><b id="discountView">Rs. 0.00</b></div><div class="totalrow grand"><span>Total</span><span id="total">Rs. 0.00</span></div></div>
+<div class="actions"><button onclick="printBill()">Print Bill</button><button class="secondary" onclick="saveBackup()">Export Backup</button><button class="secondary" onclick="document.getElementById('restore').click()">Restore Backup</button><input id="restore" type="file" accept=".json" hidden onchange="restoreBackup(event)"></div>
+<div id="msg"></div>
+<div class="note">This first demo stores bills on this device and works without internet. Export a backup regularly. Automatic laptop-to-mobile syncing requires the secure online database/server connection in the next development stage.</div>
+</section>
+<section class="panel">
+<div id="receipt">
+<h2>Niazi Collection</h2><div class="center">Thank you for shopping with us!</div>
+<hr><div>Bill: <span id="rBill"></span></div><div>Date: <span id="rDate"></span></div><div>Customer: <span id="rCustomer"></span></div><hr>
+<table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amt</th></tr></thead><tbody id="rItems"></tbody></table>
+<div class="totals"><div class="totalrow"><span>Subtotal</span><b id="rSubtotal"></b></div><div class="totalrow"><span>Discount</span><b id="rDiscount"></b></div><div class="totalrow grand"><span>Total</span><span id="rTotal"></span></div></div>
+<hr><div class="center"><b>Ghulam Fareed</b><br>03005367008<br><b>Muhammad Ali</b><br>03176546297<br><br>Purani Sabzi Mandi<br>Chok Khanewal</div>
+<hr><div class="center">Please visit again!</div>
+</div>
+<div class="no-print">
+<h2>Bill Preview</h2>
+<p style="color:#61738b;line-height:1.6">Your printed receipt will show the shop name, bill number, date, customer, items, quantities, prices, total, both contact numbers and the shop address. The logo/brand header has no address.</p>
+<div class="note"><b>Printer recommendation:</b> Since you have not purchased a printer yet, choose an 80mm thermal receipt printer with USB support for laptop and Bluetooth support for mobile. Confirm Android/iPhone compatibility and ESC/POS support before buying.</div>
+<div class="note"><b>Planned next modules:</b> Product catalogue, stock in/out, customer ledger, daily/monthly reports, staff login, cloud sync and scheduled backup.</div>
+</div>
+</section>
+</main>
+<script>
+let cart=[];
+const money=n=>'Rs. '+Number(n||0).toFixed(2);
+function nextBill(){let n=Number(localStorage.getItem('nc_bill_seq')||1001);document.getElementById('billNo').value=String(n).padStart(6,'0')}
+function init(){nextBill();document.getElementById('billDate').value=new Date().toISOString().slice(0,10);render()}
+function clearForm(){['code','product','price'].forEach(x=>document.getElementById(x).value='');document.getElementById('qty').value=1}
+function addItem(){let code=document.getElementById('code').value.trim(),name=document.getElementById('product').value.trim(),qty=Number(document.getElementById('qty').value),price=Number(document.getElementById('price').value);if(!code||!name||qty<1||price<0||!Number.isFinite(price)){alert('Enter product code, product name, quantity and price.');return}cart.push({category:document.getElementById('category').value,code,name,qty,price});clearForm();render()}
+function removeItem(i){cart.splice(i,1);render()}
+function totals(){let sub=cart.reduce((s,x)=>s+x.qty*x.price,0),disc=Math.max(0,Number(document.getElementById('discount').value)||0);return{sub,disc,total:Math.max(0,sub-disc)}}
+function render(){let body=document.getElementById('items');body.innerHTML='';cart.forEach((x,i)=>{let tr=document.createElement('tr');tr.innerHTML=`<td>${esc(x.code)}<br>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${money(x.price)}</td><td class="num">${money(x.qty*x.price)}</td><td><button class="danger" style="padding:5px 8px" onclick="removeItem(${i})">×</button></td>`;body.appendChild(tr)});let t=totals();subtotal.textContent=money(t.sub);discountView.textContent=money(t.disc);total.textContent=money(t.total)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function printBill(){if(!cart.length){alert('Add at least one item first.');return}let t=totals(),bill=billNo.value,date=billDate.value; rBill.textContent=bill;rDate.textContent=date;rCustomer.textContent=customer.value||'Walk-in Customer';rItems.innerHTML=cart.map(x=>`<tr><td>${esc(x.category)}<br>${esc(x.name)}<br><small>${esc(x.code)}</small></td><td class="num">${x.qty}</td><td class="num">${money(x.price)}</td><td class="num">${money(x.qty*x.price)}</td></tr>`).join('');rSubtotal.textContent=money(t.sub);rDiscount.textContent=money(t.disc);rTotal.textContent=money(t.total);document.getElementById('receipt').style.display='block';window.print();document.getElementById('receipt').style.display='none';let saved=JSON.parse(localStorage.getItem('nc_bills')||'[]');saved.push({bill,date,customer:customer.value,items:cart,totals:t});localStorage.setItem('nc_bills',JSON.stringify(saved));localStorage.setItem('nc_bill_seq',String(Number(bill)+1));cart=[];discount.value=0;customer.value='';nextBill();render();msg.textContent='Bill saved on this device.'}
+function saveBackup(){let data={app:'Niazi Collection',version:1,bills:JSON.parse(localStorage.getItem('nc_bills')||'[]'),sequence:localStorage.getItem('nc_bill_seq')||'1001'};let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download='niazi-collection-backup.json';a.click();URL.revokeObjectURL(url);msg.textContent='Backup file exported.'}
+function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.app!=='Niazi Collection'||!Array.isArray(d.bills))throw Error();localStorage.setItem('nc_bills',JSON.stringify(d.bills));localStorage.setItem('nc_bill_seq',d.sequence||'1001');nextBill();msg.textContent='Backup restored on this device.'}catch(_){alert('Invalid Niazi Collection backup file.')}};r.readAsText(f)}
+document.getElementById('discount').addEventListener('input',render);init();
+</script>
+</body></html>
