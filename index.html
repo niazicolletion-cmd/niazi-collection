@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10264d">
+<meta name="description" content="Niazi Collection Billing and Inventory Software">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Niazi Collection — Billing</title>
 <style>
 :root{--navy:#10264d;--blue:#1769c2;--pale:#eef4fc;--line:#d9e2ef;--ink:#17243a}
@@ -230,5 +235,10 @@ async function cloudSync(){
 sb.auth.getSession().then(({data})=>{if(data.session){cloudUser=data.session.user;setCloudStatus('● Supabase connected');cloudMessage('Account session mil gaya. Sync Now dabayein.')}});
 window.addEventListener('online',()=>{if(cloudUser)cloudSync()});
 document.getElementById('discount').addEventListener('input',render);init();renderStock();renderSavedBills();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js").catch(err => console.log("Service worker registration failed", err)));
+}
 </script>
 </body></html>
