@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niazi Collection — Billing</title>
+<style>
+:root{--navy:#10264d;--blue:#1769c2;--pale:#eef4fc;--line:#d9e2ef;--ink:#17243a}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:15px Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:23px;font-weight:800;letter-spacing:.2px}.sub{font-size:12px;color:#cbd9ee;margin-top:4px}
+.status{background:#1d784d;padding:7px 11px;border-radius:20px;font-size:12px}
+main{max-width:1100px;margin:22px auto;padding:0 14px;display:block}.view{display:none;margin-bottom:18px}.view.active{display:block}.nav{max-width:1100px;margin:14px auto 0;padding:0 14px;display:flex;gap:8px;flex-wrap:wrap}.nav button{flex:1;min-width:110px}.nav button.active{background:#10264d}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:var(--pale);padding:14px;border-radius:10px}.stat b{display:block;font-size:22px;color:var(--navy);margin-top:6px}.stockform{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end}@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.stockform{grid-template-columns:1fr 1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 18px #17365d0c}
+h2{font-size:18px;margin:0 0 14px;color:var(--navy)}label{display:block;font-size:12px;font-weight:700;margin:10px 0 5px;color:#4a5b73}
+input,select{width:100%;padding:11px;border:1px solid #cbd6e5;border-radius:8px;font-size:15px;background:#fff;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:8px;padding:11px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8eff9;color:var(--navy)}button.danger{background:#a93636}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:#5b6d83}
+.num{text-align:right}.totals{margin:14px 0 0 auto;max-width:270px}.totalrow{display:flex;justify-content:space-between;padding:6px 0}.grand{font-size:21px;font-weight:800;color:var(--navy);border-top:1px solid var(--line);padding-top:10px}
+.note{font-size:12px;line-height:1.5;color:#60718a;background:var(--pale);padding:11px;border-radius:8px;margin-top:14px}
+#msg{font-size:12px;color:#1d784d;margin-top:8px;min-height:15px}
+@media(max-width:760px){.row{grid-template-columns:1fr 1fr}}
+@media print{
+ body{background:#fff}header,.nav,.no-print{display:none!important}
+ main{display:block;margin:0;padding:0}main .view{display:none!important}#previewView{display:block!important}.panel{border:0;box-shadow:none;padding:0}
+ #receipt{display:block!important;width:100%;max-width:72mm;margin:0 auto;color:#000;font:12px Arial}
+ #receipt h2{color:#000;text-align:center;font-size:19px;margin:0 0 4px}
+ #receipt .center{text-align:center}#receipt table{font-size:11px}#receipt th,#receipt td{padding:5px 2px}
+ #receipt .totals{max-width:none}#receipt .grand{color:#000;font-size:16px}
+}
+#receipt{display:none}
+</style>
+</head>
+<body>
+<header><div><div class="brand">NIAZI COLLECTION</div><div class="sub">Billing &amp; Inventory — English Edition</div></div><div class="status" id="cloudStatus">● Offline mode — not connected</div></header>
+<section class="panel no-print" style="max-width:1100px;margin:18px auto 0;padding:16px 18px" id="cloudPanel">
+<h2>Cloud Sync — Laptop &amp; Mobile</h2>
+<p style="margin:0 0 10px;color:#60718a;font-size:13px">Login with your Supabase account to sync stock and bills. Your local data stays on this device until sync succeeds.</p>
+<div class="row"><div><label>Supabase account email</label><input id="cloudEmail" type="email" placeholder="Your email address"></div><div><label>Password</label><input id="cloudPassword" type="password" placeholder="Supabase password"></div></div>
+<div class="actions"><button onclick="cloudLogin()">Login &amp; Sync</button><button class="secondary" onclick="cloudSync()">Sync Now</button><button class="secondary" onclick="cloudLogout()">Logout</button></div>
+<div id="cloudMsg" role="status" style="font-size:13px;margin-top:9px;color:#1769c2;min-height:18px"></div>
+</section>
+<nav class="nav no-print"><button class="active" onclick="showView('homeView',this)">Home</button><button onclick="showView('stockView',this)">Stock Add / List</button><button onclick="showView('billingView',this)">Create Bill</button><button onclick="showView('savedView',this)">Saved Bills</button><button onclick="showView('previewView',this)">Bill Preview</button></nav>
+<main>
+
+<section id="homeView" class="panel view active">
+<h2>Home Dashboard</h2>
+<div class="stats">
+ <div class="stat">Total Products<b id="dashProducts">0</b></div>
+ <div class="stat">Total Stock Units<b id="dashUnits">0</b></div>
+ <div class="stat">Ladies Stock<b id="dashLadies">0</b></div>
+ <div class="stat">Gents / Baby Stock<b id="dashOther">0</b></div>
+</div>
+<p>Welcome to Niazi Collection. Use the buttons above to add stock, create bills, or view saved bills.</p>
+</section>
+<section id="stockView" class="panel view">
+<h2>Add Stock / New Product</h2>
+<div class="stockform">
+ <div><label>Department</label><select id="stockCategory"><option>Ladies</option><option>Gents</option><option>Baby</option></select></div>
+ <div><label>Manual Product Code</label><input id="stockCode" placeholder="e.g. L-001"></div>
+ <div><label>Product Name</label><input id="stockName" placeholder="Product name"></div>
+ <div><label>Size</label><input id="stockSize" placeholder="S / M / L / XL"></div>
+ <div><label>Color</label><input id="stockColor" placeholder="Black"></div>
+ <div><label>Purchase Price (PKR)</label><input id="stockCost" type="number" min="0" value="0"></div>
+ <div><label>Sale Price (PKR)</label><input id="stockSale" type="number" min="0" value="0"></div>
+ <div><label>Opening Quantity</label><input id="stockQty" type="number" min="0" value="1"></div>
+ <div><button onclick="addStock()">Save Product & Stock</button></div>
+</div>
+<table><thead><tr><th>Department</th><th>Code</th><th>Product</th><th>Size / Color</th><th class="num">Qty</th><th class="num">Sale Price</th></tr></thead><tbody id="stockRows"></tbody></table>
+
+</section>
+<section id="savedView" class="panel view">
+<h2>Saved Bills</h2><table><thead><tr><th>Bill No.</th><th>Date</th><th>Customer</th><th class="num">Total</th></tr></thead><tbody id="savedBillRows"></tbody></table>
+<div class="note">Stock is saved on this device. When you log in above and sync successfully, products and bills are copied to your secure Supabase account. Keep exporting backups too.</div>
+</section>
+
+<section id="billingView" class="panel view no-print">
+<h2>Create New Bill</h2>
+<div class="row">
+<div><label>Bill Number</label><input id="billNo" readonly></div>
+<div><label>Date</label><input id="billDate" type="date"></div>
+</div>
+<label>Customer Name</label><input id="customer" placeholder="Walk-in Customer">
+<label>Department / Category</label><select id="category"><option>Ladies</option><option>Gents</option><option>Baby</option></select>
+<label>Manual Product Code</label><input id="code" placeholder="Enter your product code">
+<div class="row">
+<div><label>Product Name</label><input id="product" placeholder="e.g. Men's Shirt"></div>
+<div><label>Quantity</label><input id="qty" type="number" min="1" value="1"></div>
+</div>
+<div class="row">
+<div><label>Unit Price (PKR)</label><input id="price" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div><label>Discount (PKR)</label><input id="discount" type="number" min="0" step="0.01" value="0"></div>
+</div>
+<div class="actions"><button onclick="addItem()">Add Item</button><button class="secondary" onclick="clearForm()">Clear Fields</button></div>
+<table><thead><tr><th>Code / Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th><th></th></tr></thead><tbody id="items"></tbody></table>
+<div class="totals"><div class="totalrow"><span>Subtotal</span><b id="subtotal">Rs. 0.00</b></div><div class="totalrow"><span>Discount</span><b id="discountView">Rs. 0.00</b></div><div class="totalrow grand"><span>Total</span><span id="total">Rs. 0.00</span></div></div>
+<div class="actions"><button onclick="saveBill()">Save Bill</button><button onclick="printBill()">Print &amp; Save Bill</button><button class="secondary" onclick="saveBackup()">Export Backup</button><button class="secondary" onclick="document.getElementById('restore').click()">Restore Backup</button><input id="restore" type="file" accept=".json" hidden onchange="restoreBackup(event)"></div>
+<div id="msg"></div>
+<div class="note">Bills are saved locally first. When you are logged in and online, they are also synced to your Supabase account. Export backups regularly.</div>
+</section>
+<section id="previewView" class="panel view">
+<div id="receipt">
+<h2>Niazi Collection</h2><div class="center">Thank you for shopping with us!</div>
+<hr><div>Bill: <span id="rBill"></span></div><div>Date: <span id="rDate"></span></div><div>Customer: <span id="rCustomer"></span></div><hr>
+<table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amt</th></tr></thead><tbody id="rItems"></tbody></table>
+<div class="totals"><div class="totalrow"><span>Subtotal</span><b id="rSubtotal"></b></div><div class="totalrow"><span>Discount</span><b id="rDiscount"></b></div><div class="totalrow grand"><span>Total</span><span id="rTotal"></span></div></div>
+<hr><div class="center"><b>Ghulam Fareed</b><br>03005367008<br><b>Muhammad Ali</b><br>03176546297<br><br>Purani Sabzi Mandi<br>Chok Khanewal</div>
+<hr><div class="center">Please visit again!</div>
+</div>
+<div class="no-print">
+<h2>Bill Preview</h2>
+<p style="color:#61738b;line-height:1.6">Your printed receipt will show the shop name, bill number, date, customer, items, quantities, prices, total, both contact numbers and the shop address. The logo/brand header has no address.</p>
+<div class="note"><b>Printer recommendation:</b> Since you have not purchased a printer yet, choose an 80mm thermal receipt printer with USB support for laptop and Bluetooth support for mobile. Confirm Android/iPhone compatibility and ESC/POS support before buying.</div>
+<div class="note"><b>Planned next modules:</b> Product catalogue, stock in/out, customer ledger, daily/monthly reports, staff login, cloud sync and scheduled backup.</div>
+</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://dgufnkvtbtegfwsqgcej.supabase.co";
+const SUPABASE_KEY="sb_publishable_iYvjMww1wW5xhvaSbdFCaw_mAWbNIPN";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let cloudUser=null, cloudBusy=false;
+let cart=[];
+const money=n=>'Rs. '+Number(n||0).toFixed(2);
+function showView(id,button){document.querySelectorAll('main .view').forEach(v=>v.classList.remove('active'));let target=document.getElementById(id);if(target)target.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));if(button)button.classList.add('active');}
+function nextBill(){let n=Number(localStorage.getItem('nc_bill_seq')||1001);document.getElementById('billNo').value=String(n).padStart(6,'0')}
+function init(){nextBill();document.getElementById('billDate').value=new Date().toISOString().slice(0,10);render()}
+function clearForm(){['code','product','price'].forEach(x=>document.getElementById(x).value='');document.getElementById('qty').value=1}
+function addItem(){let code=document.getElementById('code').value.trim(),name=document.getElementById('product').value.trim(),qty=Number(document.getElementById('qty').value),price=Number(document.getElementById('price').value);if(!code||!name||qty<1||price<0||!Number.isFinite(price)){alert('Enter product code, product name, quantity and price.');return}cart.push({category:document.getElementById('category').value,code,name,qty,price});clearForm();render()}
+function removeItem(i){cart.splice(i,1);render()}
+function totals(){let sub=cart.reduce((s,x)=>s+x.qty*x.price,0),disc=Math.max(0,Number(document.getElementById('discount').value)||0);return{sub,disc,total:Math.max(0,sub-disc)}}
+function render(){let body=document.getElementById('items');body.innerHTML='';cart.forEach((x,i)=>{let tr=document.createElement('tr');tr.innerHTML=`<td>${esc(x.code)}<br>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${money(x.price)}</td><td class="num">${money(x.qty*x.price)}</td><td><button class="danger" style="padding:5px 8px" onclick="removeItem(${i})">×</button></td>`;body.appendChild(tr)});let t=totals();subtotal.textContent=money(t.sub);discountView.textContent=money(t.disc);total.textContent=money(t.total)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function saveBill(){
+ if(!cart.length){alert('Add at least one item first.');return}
+ let t=totals(),bill=billNo.value,date=billDate.value;
+ let saved=JSON.parse(localStorage.getItem('nc_bills')||'[]');
+ if(saved.some(x=>x.bill===bill)){alert('This bill number is already saved.');return}
+ saved.push({bill,date,customer:customer.value||'Walk-in Customer',items:cart.map(x=>({...x})),totals:t});
+ localStorage.setItem('nc_bills',JSON.stringify(saved));
+ localStorage.setItem('nc_bill_seq',String(Number(bill)+1));
+ cart=[];discount.value=0;customer.value='';nextBill();render();renderSavedBills();
+ msg.textContent='Bill '+bill+' saved successfully on this device.'; if(cloudUser) cloudSync();
+}
+function printBill(){
+ if(!cart.length){alert('Add at least one item first.');return}
+ let t=totals(),bill=billNo.value,date=billDate.value;
+ rBill.textContent=bill;rDate.textContent=date;rCustomer.textContent=customer.value||'Walk-in Customer';
+ rItems.innerHTML=cart.map(x=>`<tr><td>${esc(x.category)}<br>${esc(x.name)}<br><small>${esc(x.code)}</small></td><td class="num">${x.qty}</td><td class="num">${money(x.price)}</td><td class="num">${money(x.qty*x.price)}</td></tr>`).join('');
+ rSubtotal.textContent=money(t.sub);rDiscount.textContent=money(t.disc);rTotal.textContent=money(t.total);
+ document.getElementById('receipt').style.display='block';window.print();document.getElementById('receipt').style.display='none';
+ saveBill();
+}
+function renderSavedBills(){
+ let saved=JSON.parse(localStorage.getItem('nc_bills')||'[]');
+ savedBillRows.innerHTML=saved.slice().reverse().map(x=>`<tr><td>${esc(x.bill)}</td><td>${esc(x.date)}</td><td>${esc(x.customer||'Walk-in Customer')}</td><td class="num">${money(x.totals.total)}</td></tr>`).join('');
+}
+function saveBackup(){let data={app:'Niazi Collection',version:1,bills:JSON.parse(localStorage.getItem('nc_bills')||'[]'),sequence:localStorage.getItem('nc_bill_seq')||'1001',stock:JSON.parse(localStorage.getItem('nc_stock')||'[]')};let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download='niazi-collection-backup.json';a.click();URL.revokeObjectURL(url);msg.textContent='Backup file exported.'}
+function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.app!=='Niazi Collection'||!Array.isArray(d.bills))throw Error();localStorage.setItem('nc_bills',JSON.stringify(d.bills));localStorage.setItem('nc_bill_seq',d.sequence||'1001');localStorage.setItem('nc_stock',JSON.stringify(d.stock||[]));nextBill();renderStock();msg.textContent='Backup restored on this device.'}catch(_){alert('Invalid Niazi Collection backup file.')}};r.readAsText(f)}
+
+function getStock(){return JSON.parse(localStorage.getItem('nc_stock')||'[]')}
+function addStock(){
+ let item={category:stockCategory.value,code:stockCode.value.trim(),name:stockName.value.trim(),size:stockSize.value.trim(),color:stockColor.value.trim(),cost:Number(stockCost.value)||0,sale:Number(stockSale.value)||0,qty:Number(stockQty.value)||0};
+ if(!item.code||!item.name||item.qty<0){alert('Enter product code, product name and a valid quantity.');return}
+ let stock=getStock(), existing=stock.find(x=>x.code===item.code&&x.size===item.size&&x.color===item.color);
+ if(existing){existing.qty+=item.qty;existing.category=item.category;existing.name=item.name;existing.cost=item.cost;existing.sale=item.sale}else stock.push(item);
+ localStorage.setItem('nc_stock',JSON.stringify(stock));
+ ['stockCode','stockName','stockSize','stockColor'].forEach(id=>document.getElementById(id).value='');
+ stockQty.value=1;renderStock();msg.textContent='Product and stock saved on this device.'; if(cloudUser) cloudSync();
+}
+function renderStock(){
+ let stock=getStock(),units=stock.reduce((s,x)=>s+Number(x.qty||0),0);
+ dashProducts.textContent=stock.length;dashUnits.textContent=units;
+ dashLadies.textContent=stock.filter(x=>x.category==='Ladies').reduce((s,x)=>s+Number(x.qty||0),0);
+ dashOther.textContent=stock.filter(x=>x.category!=='Ladies').reduce((s,x)=>s+Number(x.qty||0),0);
+ stockRows.innerHTML=stock.map(x=>`<tr><td>${esc(x.category)}</td><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.size||'-')} / ${esc(x.color||'-')}</td><td class="num">${x.qty}</td><td class="num">${money(x.sale)}</td></tr>`).join('');
+}
+
+
+function cloudMessage(t, bad=false){const el=document.getElementById('cloudMsg');el.textContent=t;el.style.color=bad?'#a93636':'#1769c2'}
+function setCloudStatus(t){document.getElementById('cloudStatus').textContent=t}
+async function cloudLogin(){
+ const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;
+ if(!email||!password){cloudMessage('Email aur password dono enter karein.',true);return}
+ cloudMessage('Login ho raha hai...');
+ const {data,error}=await sb.auth.signInWithPassword({email,password});
+ if(error){cloudMessage('Login nahi hua: '+error.message,true);return}
+ cloudUser=data.user;setCloudStatus('● Supabase connected');document.getElementById('cloudPassword').value='';
+ await cloudSync();
+}
+async function cloudLogout(){await sb.auth.signOut();cloudUser=null;setCloudStatus('● Offline mode — not connected');cloudMessage('Logout ho gaya. Local data is device par mehfooz hai.')}
+function uuid(){return crypto.randomUUID()}
+async function cloudSync(){
+ if(cloudBusy)return;
+ if(!cloudUser){cloudMessage('Pehle Supabase email aur password se Login karein.',true);return}
+ if(!navigator.onLine){cloudMessage('Internet available nahi. Data device par save hai.',true);return}
+ cloudBusy=true;cloudMessage('Cloud sync chal raha hai...');
+ try{
+  const owner=cloudUser.id;
+  let stock=getStock();
+  for(const x of stock){if(!x.cloud_id)x.cloud_id=uuid()}
+  localStorage.setItem('nc_stock',JSON.stringify(stock));
+  const products=stock.map(x=>({id:x.cloud_id,owner_id:owner,product_code:x.code,name:x.name,department:x.category,size:x.size||'',color:x.color||'',purchase_price:Number(x.cost)||0,sale_price:Number(x.sale)||0,quantity:Number(x.qty)||0}));
+  if(products.length){const {error}=await sb.from('products').upsert(products,{onConflict:'id'});if(error)throw error}
+  const localBills=JSON.parse(localStorage.getItem('nc_bills')||'[]');
+  for(const b of localBills){if(!b.cloud_id)b.cloud_id=uuid();for(const it of b.items||[])if(!it.cloud_id)it.cloud_id=uuid()}
+  localStorage.setItem('nc_bills',JSON.stringify(localBills));
+  for(const b of localBills){
+   const {error:be}=await sb.from('bills').upsert({id:b.cloud_id,owner_id:owner,bill_number:String(b.bill),customer_name:b.customer||'Walk-in Customer',subtotal:Number(b.totals?.sub)||0,discount:Number(b.totals?.disc)||0,total:Number(b.totals?.total)||0,payment_method:'Cash',created_at:new Date((b.date||new Date().toISOString().slice(0,10))+'T12:00:00').toISOString()},{onConflict:'id'});
+   if(be)throw be;
+   const items=(b.items||[]).map(it=>({id:it.cloud_id,owner_id:owner,bill_id:b.cloud_id,product_id:null,product_name:it.name,product_code:it.code,size:'',color:'',quantity:Number(it.qty)||0,unit_price:Number(it.price)||0,line_total:(Number(it.qty)||0)*(Number(it.price)||0)}));
+   if(items.length){const {error:ie}=await sb.from('bill_items').upsert(items,{onConflict:'id'});if(ie)throw ie}
+  }
+  const {data:remoteProducts,error:pe}=await sb.from('products').select('*').eq('owner_id',owner);if(pe)throw pe;
+  const merged=getStock();
+  for(const r of remoteProducts||[]){const idx=merged.findIndex(x=>x.cloud_id===r.id|| (x.code===r.product_code&&x.size===(r.size||'')&&x.color===(r.color||'')));const item={cloud_id:r.id,category:r.department,code:r.product_code,name:r.name,size:r.size||'',color:r.color||'',cost:Number(r.purchase_price)||0,sale:Number(r.sale_price)||0,qty:Number(r.quantity)||0};if(idx>=0)merged[idx]=item;else merged.push(item)}
+  localStorage.setItem('nc_stock',JSON.stringify(merged));
+  const {data:remoteBills,error:bre}=await sb.from('bills').select('*').eq('owner_id',owner);if(bre)throw bre;
+  const {data:remoteItems,error:ire}=await sb.from('bill_items').select('*').eq('owner_id',owner);if(ire)throw ire;
+  const all=JSON.parse(localStorage.getItem('nc_bills')||'[]');
+  for(const r of remoteBills||[]){if(!all.some(x=>x.cloud_id===r.id)){const its=(remoteItems||[]).filter(i=>i.bill_id===r.id).map(i=>({cloud_id:i.id,category:'',code:i.product_code||'',name:i.product_name,qty:i.quantity,price:Number(i.unit_price)}));all.push({cloud_id:r.id,bill:String(r.bill_number),date:(r.created_at||'').slice(0,10),customer:r.customer_name,items:its,totals:{sub:Number(r.subtotal)||0,disc:Number(r.discount)||0,total:Number(r.total)||0}})}}
+  localStorage.setItem('nc_bills',JSON.stringify(all));
+  const max=Math.max(1001,...all.map(x=>Number(x.bill)||1000))+1;localStorage.setItem('nc_bill_seq',String(Math.max(Number(localStorage.getItem('nc_bill_seq')||1001),max)));
+  renderStock();renderSavedBills();nextBill();cloudMessage('Sync mukammal! Stock aur bills cloud account ke saath sync ho gaye.');setCloudStatus('● Supabase connected — synced');
+ }catch(e){cloudMessage('Sync error: '+(e.message||String(e))+' — local data device par mehfooz hai.',true)}finally{cloudBusy=false}
+}
+sb.auth.getSession().then(({data})=>{if(data.session){cloudUser=data.session.user;setCloudStatus('● Supabase connected');cloudMessage('Account session mil gaya. Sync Now dabayein.')}});
+window.addEventListener('online',()=>{if(cloudUser)cloudSync()});
+document.getElementById('discount').addEventListener('input',render);init();renderStock();renderSavedBills();
+</script>
+</body></html>
